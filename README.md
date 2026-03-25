@@ -135,10 +135,10 @@ make status   # show running containers
 
 Work through these in order:
 
-| Notebook | Topic |
-|----------|-------|
-| `00_environment_check.ipynb` | Verify cluster, workers, MinIO |
-| `01_pyspark_fundamentals.ipynb` | Lazy eval, DAG, shuffle, AQE, partitions |
-| `02_delta_lake.ipynb` | ACID transactions, time travel, schema evolution |
-| `03_iceberg_nessie.ipynb` | Iceberg catalogs, Nessie branching |
-| `04_hudi.ipynb` | COW vs MOR, upserts, incremental queries |
+| Notebook | Topic | Status |
+|----------|-------|--------|
+| `00_environment_check.ipynb` | Verify cluster, workers, MinIO | ✅ Done |
+| `01_pyspark_fundamentals.ipynb` | Lazy eval, DAG, shuffle, AQE, partitions | ✅ Done |
+| `02_delta_lake.ipynb` | ACID transactions, time travel, schema evolution | 🔜 Coming |
+| `03_iceberg_nessie.ipynb` | Iceberg catalogs, Nessie branching | 🔜 Coming |
+| `04_hudi.ipynb` | COW vs MOR, upserts, incremental queries | 🔜 Coming |
