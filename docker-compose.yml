@@ -1,0 +1,154 @@
+services:
+
+  # ─── Spark Cluster ───────────────────────────────────────────────────────────
+  # All three Spark services use the same custom image (built from ./docker).
+  # The image installs Spark 3.5.3 + Python + JupyterLab.
+  # Each service overrides the command to run master, worker, or jupyter.
+
+  spark-master:
+    build:
+      context: ./docker
+    container_name: spark-master
+    command: [
+      "/opt/spark/bin/spark-class",
+      "org.apache.spark.deploy.master.Master",
+      "--host", "spark-master"
+    ]
+    ports:
+      - "7077:7077"   # cluster port
+      - "8080:8080"   # Master Web UI
+    volumes:
+      - ./conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - ./jars:/opt/spark-jars:ro
+    networks:
+      - lakehouse
+
+  spark-worker-1:
+    build:
+      context: ./docker
+
+    container_name: spark-worker-1
+    command: [
+      "/opt/spark/bin/spark-class",
+      "org.apache.spark.deploy.worker.Worker",
+      "--cores", "2", "--memory", "2G",
+      "--webui-port", "8081",
+      "spark://spark-master:7077"
+    ]
+    ports:
+      - "8081:8081"   # Worker 1 Web UI
+    volumes:
+      - ./conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - ./jars:/opt/spark-jars:ro
+    depends_on:
+      - spark-master
+    networks:
+      - lakehouse
+
+  spark-worker-2:
+    build:
+      context: ./docker
+
+    container_name: spark-worker-2
+    command: [
+      "/opt/spark/bin/spark-class",
+      "org.apache.spark.deploy.worker.Worker",
+      "--cores", "2", "--memory", "2G",
+      "--webui-port", "8082",
+      "spark://spark-master:7077"
+    ]
+    ports:
+      - "8082:8082"   # Worker 2 Web UI
+    volumes:
+      - ./conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - ./jars:/opt/spark-jars:ro
+    depends_on:
+      - spark-master
+    networks:
+      - lakehouse
+
+  # ─── Object Storage (simulates S3) ───────────────────────────────────────────
+
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    environment:
+      - MINIO_ROOT_USER=${MINIO_ROOT_USER}
+      - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"   # S3-compatible API
+      - "9001:9001"   # MinIO Web Console
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - lakehouse
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      mc alias set local http://minio:9000 ${MINIO_ROOT_USER} ${MINIO_ROOT_PASSWORD};
+      mc mb --ignore-existing local/delta-lake;
+      mc mb --ignore-existing local/iceberg;
+      mc mb --ignore-existing local/hudi;
+      mc mb --ignore-existing local/data;
+      echo 'Buckets ready.';
+      "
+    networks:
+      - lakehouse
+
+  # ─── Iceberg Catalog ──────────────────────────────────────────────────────────
+
+  nessie:
+    image: projectnessie/nessie:latest
+    container_name: nessie
+    ports:
+      - "19120:19120"
+    networks:
+      - lakehouse
+
+  # ─── Jupyter Notebooks ────────────────────────────────────────────────────────
+
+  jupyter:
+    build:
+      context: ./docker
+
+    container_name: jupyter
+    command: ["/start.sh"]
+    environment:
+      - MINIO_ACCESS_KEY=${MINIO_ROOT_USER}
+      - MINIO_SECRET_KEY=${MINIO_ROOT_PASSWORD}
+      - MINIO_ENDPOINT=http://minio:9000
+      - SPARK_MASTER=spark://spark-master:7077
+      - NESSIE_URI=http://nessie:19120/api/v1
+    ports:
+      - "8888:8888"
+      - "4040:4040"   # Spark App UI (active while a job runs)
+      - "4041:4041"
+    volumes:
+      - ./notebooks:/home/notebooks
+      - ./conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - ./jars:/opt/spark-jars:ro
+    depends_on:
+      - spark-master
+      - minio
+      - nessie
+    networks:
+      - lakehouse
+
+volumes:
+  minio_data:
+
+networks:
+  lakehouse:
+    driver: bridge
