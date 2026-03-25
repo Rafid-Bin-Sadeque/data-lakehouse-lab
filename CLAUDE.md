@@ -7,10 +7,10 @@ Simulates a real multi-node data engineering setup using Docker Compose.
 ## Stack
 - **Spark 3.5.3** — compute engine (1 master + 2 workers, 2 cores/2GB each)
 - **MinIO** — S3-compatible object storage (simulates AWS S3)
-- **Nessie** — Git-like catalog for Iceberg tables
+- **Nessie** — git-like catalog for Iceberg tables
 - **JupyterLab** — notebook workspace
 
-## Key URLs
+## Key URLs (after make start)
 - Jupyter Lab:    http://localhost:8888
 - Spark Master:   http://localhost:8080
 - Worker 1:       http://localhost:8081
@@ -21,11 +21,11 @@ Simulates a real multi-node data engineering setup using Docker Compose.
 
 ## MinIO buckets
 - `delta-lake` — Delta Lake tables
-- `iceberg`    — Iceberg tables (warehouse path: s3a://iceberg/warehouse)
+- `iceberg`    — Iceberg tables (warehouse: s3a://iceberg/warehouse)
 - `hudi`       — Hudi tables
 - `data`       — raw/input data
 
-## How to start
+## Commands
 ```bash
 make setup   # download JARs (~1.2GB, only needed once)
 make start   # build image + start all containers
@@ -39,7 +39,7 @@ make clean   # stop + delete all data volumes
 - hudi-spark3.5-bundle_2.12-1.0.2.jar
 - hadoop-aws-3.3.6.jar + aws-java-sdk-bundle-1.12.367.jar
 
-## SparkSession template (use in every notebook)
+## SparkSession template
 ```python
 from pyspark.sql import SparkSession
 
@@ -49,17 +49,8 @@ spark = SparkSession.builder \
     .getOrCreate()
 ```
 
-## Learning progress
-- [x] 00_environment_check   — cluster, workers, MinIO connectivity
-- [x] 01_pyspark_fundamentals — lazy eval, DAG, shuffle, AQE, partitions
-- [ ] 02_delta_lake
-- [ ] 03_iceberg_nessie
-- [ ] 04_hudi
-
-## Key concepts covered so far
-- Transformations (lazy) vs Actions (trigger execution)
-- DAG and Whole-Stage Codegen
-- Shuffle = stage boundary = data moves across workers
-- AQE intercepts after shuffle, coalesces small partitions
-- defaultParallelism = total cores, shuffle.partitions = 200 default
-- Kill jobs from 4040, not 8080 (8080 kills entire application)
+## Tips
+- Kill a job → use http://localhost:4040 (not 8080)
+- Killing from 8080 stops the entire SparkSession
+- Spark App UI (4040) only appears while a SparkSession is active
+- After `make clean`, run `make start` to recreate buckets via minio-init
