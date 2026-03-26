@@ -139,6 +139,6 @@ Work through these in order:
 |----------|-------|--------|
 | `00_environment_check.ipynb` | Verify cluster, workers, MinIO | ✅ Done |
 | `01_pyspark_fundamentals.ipynb` | Lazy eval, DAG, shuffle, AQE, partitions | ✅ Done |
-| `02_delta_lake.ipynb` | ACID transactions, time travel, schema evolution | 🔜 Coming |
+| `02_delta_lake.ipynb` | ACID transactions, time travel, schema evolution, upserts, compaction, VACUUM | ✅ Done |
 | `03_iceberg_nessie.ipynb` | Iceberg catalogs, Nessie branching | 🔜 Coming |
 | `04_hudi.ipynb` | COW vs MOR, upserts, incremental queries | 🔜 Coming |

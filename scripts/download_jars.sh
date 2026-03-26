@@ -45,7 +45,7 @@ download "hudi-bundle" "$MAVEN/org/apache/hudi/hudi-spark3.5-bundle_2.12/1.0.2/h
 
 echo ""
 echo "=== Hadoop AWS + AWS SDK (for S3A / MinIO) ==="
-download "hadoop-aws"         "$MAVEN/org/apache/hadoop/hadoop-aws/3.3.6/hadoop-aws-3.3.6.jar"
+download "hadoop-aws"         "$MAVEN/org/apache/hadoop/hadoop-aws/3.3.4/hadoop-aws-3.3.4.jar"
 download "aws-java-sdk-bundle" "$MAVEN/com/amazonaws/aws-java-sdk-bundle/1.12.367/aws-java-sdk-bundle-1.12.367.jar"
 
 echo ""
